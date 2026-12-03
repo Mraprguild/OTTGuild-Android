@@ -83,6 +83,11 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
                 val host = url.host ?: ""
+                // A tapped video link opens in the native player
+                if (request.hasGesture() && request.isForMainFrame && PlayerActivity.canPlay(url)) {
+                    startActivity(PlayerActivity.intent(this@MainActivity, url))
+                    return true
+                }
                 // "Play in app" button: ottguild://play?url=...&title=...&type=hls
                 if (url.scheme == "ottguild") {
                     val video = if (url.host == "play" && url.isHierarchical)

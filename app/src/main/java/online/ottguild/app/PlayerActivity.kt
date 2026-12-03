@@ -6,134 +6,77 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
-import android.webkit.CookieManager
-import android.webkit.WebSettings
 import android.widget.FrameLayout
 import android.widget.Toast
-import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.Format
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
-import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
-import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 
-/** Native video player. HDR, Dolby Vision and Atmos depend on the stream and the device. */
-@OptIn(UnstableApi::class)
+/**
+ * Native player. HDR, Dolby Vision and Dolby Atmos play only when the video,
+ * the device and the connected screen or speakers all support them.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
 class PlayerActivity : AppCompatActivity() {
-    private lateinit var view: PlayerView
     private var player: ExoPlayer? = null
-    private var position = 0L
-    private var shownFormat = ""
+    private lateinit var view: PlayerView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        position = savedInstanceState?.getLong("position") ?: 0L
-
+        val url = intent.data
+        if (url == null || url.scheme != "https") {
+            finish()
+            return
+        }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        hideSystemBars()
 
         view = PlayerView(this)
         view.setShowSubtitleButton(true)
-        view.keepScreenOn = true
-        if (isTv()) {
-            setContentView(view)
-        } else {
-            val gestures = PlayerGestureLayout(this)
-            gestures.addView(view, FrameLayout.LayoutParams(-1, -1))
-            setContentView(gestures)
-        }
-    }
+        val root = if (isTv()) FrameLayout(this) else PlayerGestureLayout(this)
+        root.addView(view, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
 
-    override fun onStart() {
-        super.onStart()
-        val address = intent.getStringExtra(URL) ?: return finish()
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        hideSystemBars()
 
-        val web = DefaultHttpDataSource.Factory()
-            .setUserAgent(WebSettings.getDefaultUserAgent(this))
-            .setDefaultRequestProperties(mapOf("Referer" to "https://ottguild.online/"))
-        // Send each server only its own cookies, so signed-in links keep working
-        val withCookies = ResolvingDataSource.Factory(web) { spec ->
-            val cookie = CookieManager.getInstance().getCookie(spec.uri.toString())
-            if (cookie == null) spec else spec.withAdditionalHeaders(mapOf("Cookie" to cookie))
-        }
-
-        val exo = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(
-                DefaultMediaSourceFactory(DefaultDataSource.Factory(this, withCookies)))
-            .setSeekBackIncrementMs(10000)
-            .setSeekForwardIncrementMs(10000)
+        val exo = ExoPlayer.Builder(this).build()
+        val audio = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
-        exo.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(C.USAGE_MEDIA)
-                .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
-                .build(),
-            true)
+        exo.setAudioAttributes(audio, true)
         exo.setHandleAudioBecomingNoisy(true)
         exo.addListener(object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                Toast.makeText(this@PlayerActivity,
+                Toast.makeText(
+                    this@PlayerActivity,
                     "Cannot play this video (${error.errorCodeName})",
-                    Toast.LENGTH_LONG).show()
+                    Toast.LENGTH_LONG
+                ).show()
             }
-
-            override fun onTracksChanged(tracks: Tracks) = showFormat(tracks)
         })
-
-        val item = MediaItem.Builder()
-            .setUri(address)
-            .setMimeType(mimeType(Uri.parse(address), intent.getStringExtra(TYPE)))
-            .setMediaMetadata(
-                MediaMetadata.Builder().setTitle(intent.getStringExtra(TITLE)).build())
-            .build()
         view.player = exo
-        exo.setMediaItem(item, position)
-        exo.prepare()
-        exo.play()
         player = exo
+        exo.setMediaItem(MediaItem.fromUri(url))
+        exo.seekTo(savedInstanceState?.getLong("position") ?: 0L)
+        exo.prepare()
+        exo.playWhenReady = true
+        view.requestFocus()
     }
 
-    override fun onStop() {
-        super.onStop()
-        player?.let {
-            position = it.currentPosition
-            it.release()
-        }
-        player = null
-        view.player = null
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        outState.putLong("position", player?.currentPosition ?: position)
-    }
-
-    // TV remote keys control the player
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event)
-        return view.dispatchKeyEvent(event) || super.dispatchKeyEvent(event)
-    }
-
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemBars()
-    }
+    // Lets a TV remote drive the player controls
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean =
+        (event.keyCode != KeyEvent.KEYCODE_BACK && ::view.isInitialized &&
+            view.dispatchKeyEvent(event)) || super.dispatchKeyEvent(event)
 
     private fun hideSystemBars() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
@@ -142,65 +85,37 @@ class PlayerActivity : AppCompatActivity() {
         controller.hide(WindowInsetsCompat.Type.systemBars())
     }
 
-    /** Shows what the selected video and audio tracks contain. */
-    private fun showFormat(tracks: Tracks) {
-        val found = mutableListOf<String>()
-        for (group in tracks.groups) {
-            for (i in 0 until group.length) {
-                if (group.isTrackSelected(i)) {
-                    describe(group.getTrackFormat(i))?.let { found.add(it) }
-                }
-            }
-        }
-        val text = found.joinToString(" | ")
-        if (text.isNotEmpty() && text != shownFormat) {
-            shownFormat = text
-            Toast.makeText(this, "Stream: $text", Toast.LENGTH_LONG).show()
-        }
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
     }
 
-    private fun describe(format: Format): String? {
-        val transfer = format.colorInfo?.colorTransfer
-        return when {
-            format.sampleMimeType == MimeTypes.VIDEO_DOLBY_VISION ||
-                format.codecs?.startsWith("dv") == true -> "Dolby Vision"
-            transfer == C.COLOR_TRANSFER_ST2084 -> "HDR (PQ)"
-            transfer == C.COLOR_TRANSFER_HLG -> "HDR (HLG)"
-            format.sampleMimeType == MimeTypes.AUDIO_E_AC3_JOC -> "Dolby Atmos audio"
-            format.sampleMimeType == MimeTypes.AUDIO_E_AC3 -> "Dolby Digital Plus audio"
-            format.sampleMimeType == MimeTypes.AUDIO_AC3 -> "Dolby Digital audio"
-            else -> null
-        }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putLong("position", player?.currentPosition ?: 0L)
     }
 
-    private fun mimeType(uri: Uri, type: String?): String? {
-        val path = uri.path?.lowercase() ?: ""
-        return when {
-            type == "hls" || path.endsWith(".m3u8") -> MimeTypes.APPLICATION_M3U8
-            type == "dash" || path.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
-            else -> null
-        }
+    override fun onStop() {
+        super.onStop()
+        player?.pause()
+    }
+
+    override fun onDestroy() {
+        player?.release()
+        player = null
+        super.onDestroy()
     }
 
     companion object {
-        private const val URL = "url"
-        private const val TITLE = "title"
-        private const val TYPE = "type"
-        private val EXTENSIONS =
-            listOf(".mp4", ".mkv", ".webm", ".m4v", ".m3u8", ".mpd")
+        private val types = listOf(".m3u8", ".mpd", ".mp4", ".mkv")
 
-        fun isVideoLink(uri: Uri): Boolean {
-            val path = uri.path?.lowercase() ?: return false
-            return uri.scheme == "https" && EXTENSIONS.any { path.endsWith(it) }
+        /** True for a direct https video link. */
+        fun canPlay(url: Uri): Boolean {
+            val path = url.path?.lowercase() ?: return false
+            return url.scheme == "https" && types.any { path.endsWith(it) }
         }
 
-        /** Only secure https videos are played. */
-        fun open(context: Context, url: String, title: String? = null, type: String? = null) {
-            if (Uri.parse(url).scheme != "https") return
-            context.startActivity(Intent(context, PlayerActivity::class.java)
-                .putExtra(URL, url)
-                .putExtra(TITLE, title)
-                .putExtra(TYPE, type))
-        }
+        fun intent(context: Context, url: Uri): Intent =
+            Intent(context, PlayerActivity::class.java).setData(url)
     }
 }
