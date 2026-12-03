@@ -3,13 +3,15 @@ package online.ottguild.app
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.view.animation.OvershootInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -22,11 +24,15 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
     private var fullView: View? = null
     private var fullCallback: WebChromeClient.CustomViewCallback? = null
+    private var splash: View? = null
+    private var pageLoaded = false
+    private var minTimePassed = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,14 +40,24 @@ class MainActivity : AppCompatActivity() {
 
         val root = FrameLayout(this)
         web = WebView(this)
-        val bar = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+        root.setBackgroundColor(Color.BLACK)
+        web.setBackgroundColor(Color.BLACK)
         root.addView(web)
-        root.addView(bar, FrameLayout.LayoutParams(-1, 12))
         setContentView(root)
+
+        // Full screen: draw edge to edge and hide the status and navigation bars
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            window.attributes = window.attributes.apply {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
+        }
+        hideSystemBars()
 
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val s = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
+                WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             v.setPadding(s.left, s.top, s.right, s.bottom)
             insets
         }
@@ -50,6 +66,11 @@ class MainActivity : AppCompatActivity() {
         web.settings.domStorageEnabled = true
 
         web.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView, url: String) {
+                pageLoaded = true
+                hideSplashWhenReady()
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
                 val host = url.host ?: ""
@@ -63,10 +84,6 @@ class MainActivity : AppCompatActivity() {
         }
 
         web.webChromeClient = object : WebChromeClient() {
-            override fun onProgressChanged(view: WebView, newProgress: Int) {
-                bar.progress = newProgress
-                bar.visibility = if (newProgress < 100) View.VISIBLE else View.GONE
-            }
             override fun onShowCustomView(view: View, callback: CustomViewCallback) {
                 if (fullView != null) {
                     callback.onCustomViewHidden()
@@ -77,8 +94,7 @@ class MainActivity : AppCompatActivity() {
                 fullView = player
                 fullCallback = callback
                 (window.decorView as ViewGroup).addView(player, ViewGroup.LayoutParams(-1, -1))
-                WindowCompat.getInsetsController(window, view)
-                    .hide(WindowInsetsCompat.Type.systemBars())
+                hideSystemBars()
             }
             override fun onHideCustomView() {
                 val shown = fullView ?: return
@@ -89,8 +105,7 @@ class MainActivity : AppCompatActivity() {
                     screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                 }
                 fullCallback?.onCustomViewHidden()
-                WindowCompat.getInsetsController(window, window.decorView)
-                    .show(WindowInsetsCompat.Type.systemBars())
+                hideSystemBars()
             }
         }
 
@@ -108,27 +123,69 @@ class MainActivity : AppCompatActivity() {
         else web.restoreState(savedInstanceState)
     }
 
+    private fun hideSystemBars() {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.systemBarsBehavior =
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        controller.hide(WindowInsetsCompat.Type.systemBars())
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) hideSystemBars()
+    }
+
+    /** Black loading screen: logo zooms in, red spinner runs until the page is ready. */
     private fun showSplash(root: FrameLayout) {
-        val splash = FrameLayout(this)
-        splash.setBackgroundColor(Color.WHITE)
-        splash.isClickable = true
+        val screen = FrameLayout(this)
+        screen.setBackgroundColor(Color.BLACK)
+        screen.isClickable = true
+
         val logo = ImageView(this)
         logo.setImageResource(R.drawable.splash_logo)
         logo.adjustViewBounds = true
         logo.contentDescription = "OTTGuild"
         val width = (resources.displayMetrics.widthPixels * 0.7f).toInt()
-        splash.addView(logo, FrameLayout.LayoutParams(width, -2, Gravity.CENTER))
-        root.addView(splash)
+        screen.addView(logo, FrameLayout.LayoutParams(width, -2, Gravity.CENTER))
+
+        val density = resources.displayMetrics.density
+        val spinner = ProgressBar(this)
+        spinner.indeterminateTintList = ColorStateList.valueOf(Color.rgb(229, 9, 20))
+        val size = (44 * density).toInt()
+        val spinnerParams = FrameLayout.LayoutParams(
+            size, size, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+        spinnerParams.bottomMargin = (96 * density).toInt()
+        screen.addView(spinner, spinnerParams)
+
+        root.addView(screen)
+        splash = screen
 
         logo.alpha = 0f
-        logo.scaleX = 0.6f
-        logo.scaleY = 0.6f
+        logo.scaleX = 0.5f
+        logo.scaleY = 0.5f
         logo.animate().alpha(1f).scaleX(1f).scaleY(1f)
-            .setDuration(900)
-            .setInterpolator(OvershootInterpolator())
+            .setDuration(1200)
+            .setInterpolator(DecelerateInterpolator())
+            .withEndAction { logo.animate().scaleX(1.08f).scaleY(1.08f).setDuration(2500).start() }
             .start()
-        splash.animate().alpha(0f).setStartDelay(1700).setDuration(400)
-            .withEndAction { root.removeView(splash) }
+
+        screen.postDelayed({
+            minTimePassed = true
+            hideSplashWhenReady()
+        }, 2000)
+        // Never stay on the loading screen forever (slow or no network)
+        screen.postDelayed({ hideSplash() }, 10000)
+    }
+
+    private fun hideSplashWhenReady() {
+        if (pageLoaded && minTimePassed) hideSplash()
+    }
+
+    private fun hideSplash() {
+        val screen = splash ?: return
+        splash = null
+        screen.animate().alpha(0f).setDuration(400)
+            .withEndAction { (screen.parent as? ViewGroup)?.removeView(screen) }
             .start()
     }
 
