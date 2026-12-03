@@ -20,7 +20,6 @@ Requires Android 7.0 or newer.
 | Remote-controlled pointer | — | ✅ |
 | Swipe for brightness and volume (full-screen player) | ✅ | — |
 | Notification permission prompt | ✅ | — |
-| Native Media3 ExoPlayer for direct video links | ✅ | ✅ |
 | TV launcher banner | — | ✅ |
 
 ## Install

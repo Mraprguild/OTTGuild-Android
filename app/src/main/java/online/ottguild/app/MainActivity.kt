@@ -5,7 +5,6 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -83,40 +82,12 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
                 val host = url.host ?: ""
-                // A tapped video link opens in the native player
-                if (request.hasGesture() && request.isForMainFrame && PlayerActivity.canPlay(url)) {
-                    startActivity(PlayerActivity.intent(this@MainActivity, url))
-                    return true
-                }
-                // "Play in app" button: ottguild://play?url=...&title=...&type=hls
-                if (url.scheme == "ottguild") {
-                    val video = if (url.host == "play" && url.isHierarchical)
-                        url.getQueryParameter("url") else null
-                    if (request.hasGesture() && isOurPage(view.url) && video != null) {
-                        PlayerActivity.open(this@MainActivity, video,
-                            url.getQueryParameter("title"), url.getQueryParameter("type"))
-                    }
-                    return true
-                }
-                // Direct video links open in the native player
-                if (request.hasGesture() && PlayerActivity.isVideoLink(url)) {
-                    PlayerActivity.open(this@MainActivity, url.toString())
-                    return true
-                }
                 if (host == "ottguild.online" || host.endsWith(".ottguild.online")) return false
                 if (request.hasGesture() && url.scheme in listOf("http", "https", "mailto", "tel")) {
                     try { startActivity(Intent(Intent.ACTION_VIEW, url)) }
                     catch (_: ActivityNotFoundException) {}
                 }
                 return true
-            }
-        }
-
-        // Links that the server sends as a video file download
-        web.setDownloadListener { url, _, _, mimeType, _ ->
-            if (mimeType?.startsWith("video/") == true ||
-                PlayerActivity.isVideoLink(Uri.parse(url))) {
-                PlayerActivity.open(this, url)
             }
         }
 
@@ -187,11 +158,6 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         updater.resume()
-    }
-
-    private fun isOurPage(address: String?): Boolean {
-        val host = address?.let { Uri.parse(it).host } ?: return false
-        return host == "ottguild.online" || host.endsWith(".ottguild.online")
     }
 
     private fun hideSystemBars() {
