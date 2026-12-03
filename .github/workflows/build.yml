@@ -29,6 +29,6 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
       - run: cp app/build/outputs/apk/release/app-release.apk OTTGuild.apk
-      - run: gh release create "build-${{ github.run_number }}" OTTGuild.apk --title "OTT Guild build ${{ github.run_number }}" --notes "OTTGuild Android APK"
+      - run: gh release create "build-${{ github.run_number }}" OTTGuild.apk --title "OTTGuild ${{ github.run_number }} (Android and Android TV)" --notes "One APK for Android phones, tablets and Android TV (Android 7.0 or newer)."
         env:
           GH_TOKEN: ${{ github.token }}
