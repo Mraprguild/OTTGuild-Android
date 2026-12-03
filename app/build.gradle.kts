@@ -10,8 +10,8 @@ android {
         applicationId = "online.ottguild.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
     }
     // Permanent key comes from GitHub secrets; without it the debug key is used
     val keystorePath = System.getenv("KEYSTORE_FILE")

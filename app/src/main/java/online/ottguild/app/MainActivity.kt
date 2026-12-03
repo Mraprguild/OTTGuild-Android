@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -33,6 +34,7 @@ class MainActivity : AppCompatActivity() {
     private var splash: View? = null
     private var pageLoaded = false
     private var minTimePassed = false
+    private var cursor: TvCursor? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,6 +46,11 @@ class MainActivity : AppCompatActivity() {
         web.setBackgroundColor(Color.BLACK)
         root.addView(web)
         setContentView(root)
+        if (isTv()) cursor = TvCursor(this) { dx, dy ->
+            if (fullView == null) web.scrollBy(
+                if (web.canScrollHorizontally(dx)) dx else 0,
+                if (web.canScrollVertically(dy)) dy else 0)
+        }
 
         // Full screen: draw edge to edge and hide the status and navigation bars
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -139,6 +146,11 @@ class MainActivity : AppCompatActivity() {
         web.loadUrl(link)
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (splash == null && cursor?.handle(event) == true) return true
+        return super.dispatchKeyEvent(event)
+    }
+
     private fun hideSystemBars() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior =
@@ -161,7 +173,7 @@ class MainActivity : AppCompatActivity() {
         logo.setImageResource(R.drawable.splash_logo)
         logo.adjustViewBounds = true
         logo.contentDescription = "OTTGuild"
-        val width = (resources.displayMetrics.widthPixels * 0.7f).toInt()
+        val width = (resources.displayMetrics.widthPixels * if (isTv()) 0.4f else 0.7f).toInt()
         screen.addView(logo, FrameLayout.LayoutParams(width, -2, Gravity.CENTER))
 
         val density = resources.displayMetrics.density

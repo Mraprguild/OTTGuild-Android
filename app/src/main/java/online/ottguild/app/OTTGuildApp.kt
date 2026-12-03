@@ -11,7 +11,8 @@ class OTTGuildApp : Application() {
         super.onCreate()
         // The App ID is public. Never put the OneSignal REST API key in the app.
         OneSignal.initWithContext(this, "bbb8dcf7-9139-4cf1-a76c-b90660a08706")
-        CoroutineScope(Dispatchers.Main).launch {
+        // No notification prompt on TV
+        if (!isTv()) CoroutineScope(Dispatchers.Main).launch {
             OneSignal.Notifications.requestPermission(false)
         }
     }
