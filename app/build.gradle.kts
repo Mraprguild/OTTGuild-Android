@@ -1,7 +1,10 @@
 plugins {
-    id("com.google.gms.google-services")
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+}
+// Firebase config is optional: apply its plugin only when the file is present
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 android {
     namespace = "online.ottguild.app"
