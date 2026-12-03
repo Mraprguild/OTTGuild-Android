@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     private var pageLoaded = false
     private var minTimePassed = false
     private var cursor: TvCursor? = null
+    private val updater = Updater(this)
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,7 +125,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        if (savedInstanceState == null) showSplash(root)
+        if (savedInstanceState == null) {
+            showSplash(root)
+            updater.check()
+        }
 
         if (savedInstanceState == null) web.loadUrl(siteLink(intent) ?: "https://ottguild.online/")
         else web.restoreState(savedInstanceState)
@@ -149,6 +153,11 @@ class MainActivity : AppCompatActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (splash == null && cursor?.handle(event) == true) return true
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updater.resume()
     }
 
     private fun hideSystemBars() {

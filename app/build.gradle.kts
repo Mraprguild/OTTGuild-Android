@@ -10,8 +10,9 @@ android {
         applicationId = "online.ottguild.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.6"
+        // The GitHub build number is the version, so the app can spot newer releases
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 7
+        versionName = "1.7"
     }
     // Permanent key comes from GitHub secrets; without it the debug key is used
     val keystorePath = System.getenv("KEYSTORE_FILE")
@@ -31,6 +32,9 @@ android {
             signingConfig = signingConfigs.getByName(
                 if (keystorePath != null) "permanent" else "debug")
         }
+    }
+    defaultConfig {
+        manifestPlaceholders["selfUpdate"] = (System.getenv("KEYSTORE_FILE") != null).toString()
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
