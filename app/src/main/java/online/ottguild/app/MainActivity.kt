@@ -119,8 +119,24 @@ class MainActivity : AppCompatActivity() {
 
         if (savedInstanceState == null) showSplash(root)
 
-        if (savedInstanceState == null) web.loadUrl("https://ottguild.online/")
+        if (savedInstanceState == null) web.loadUrl(siteLink(intent) ?: "https://ottguild.online/")
         else web.restoreState(savedInstanceState)
+    }
+
+    /** Returns the tapped link only if it is an https OTTGuild address. */
+    private fun siteLink(intent: Intent?): String? {
+        if (intent?.action != Intent.ACTION_VIEW) return null
+        val url = intent.data ?: return null
+        val allowed = url.scheme == "https" &&
+            (url.host == "ottguild.online" || url.host == "www.ottguild.online")
+        return if (allowed) url.toString() else null
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val link = siteLink(intent) ?: return
+        if (fullView != null) web.webChromeClient?.onHideCustomView()
+        web.loadUrl(link)
     }
 
     private fun hideSystemBars() {
