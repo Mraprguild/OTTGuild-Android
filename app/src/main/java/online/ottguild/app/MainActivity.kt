@@ -1,7 +1,6 @@
 package online.ottguild.app
 
 import android.annotation.SuppressLint
-import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -187,21 +186,6 @@ class MainActivity : AppCompatActivity() {
         return host == "ottguild.online" || host.endsWith(".ottguild.online")
     }
 
-    /** Asks once, on the first launch, whether to play the speaker test. */
-    private fun offerSpeakerTest() {
-        val prefs = getPreferences(MODE_PRIVATE)
-        if (prefs.getBoolean("speaker_test_offered", false) || isFinishing || isDestroyed) return
-        AlertDialog.Builder(this)
-            .setTitle("5.1 speaker test")
-            .setMessage("Play a Dolby Digital 5.1 test sound? Connect your speakers first.")
-            .setPositiveButton("Play test") { _, _ -> PlayerActivity.openSpeakerTest(this) }
-            .setNegativeButton("Skip", null)
-            .setOnDismissListener {
-                prefs.edit().putBoolean("speaker_test_offered", true).apply()
-            }
-            .show()
-    }
-
     override fun onPause() {
         web.onPause()
         super.onPause()
@@ -273,7 +257,6 @@ class MainActivity : AppCompatActivity() {
     private fun hideSplash() {
         val screen = splash ?: return
         splash = null
-        offerSpeakerTest()
         screen.animate().alpha(0f).setDuration(400)
             .withEndAction { (screen.parent as? ViewGroup)?.removeView(screen) }
             .start()

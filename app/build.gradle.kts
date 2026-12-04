@@ -13,8 +13,8 @@ android {
         applicationId = "online.ottguild.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 21
-        versionName = "2.1"
+        versionCode = 22
+        versionName = "2.2"
     }
     // Optional permanent key from environment variables; without it the debug key is used
     val keystorePath = System.getenv("KEYSTORE_FILE")

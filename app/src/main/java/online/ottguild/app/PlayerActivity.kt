@@ -2,14 +2,18 @@ package online.ottguild.app
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.view.Gravity
 import android.view.KeyEvent
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Button
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.widget.FrameLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AppCompatActivity
@@ -39,6 +43,7 @@ class PlayerActivity : AppCompatActivity() {
     private lateinit var view: PlayerView
     private var player: ExoPlayer? = null
     private var testButton: Button? = null
+    private var atmosShown = false
     private var position = 0L
     private var shownFormat = ""
 
@@ -106,6 +111,10 @@ class PlayerActivity : AppCompatActivity() {
             }
 
             override fun onTracksChanged(tracks: Tracks) = showFormat(tracks)
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED && address.startsWith("asset:")) finish()
+            }
         })
 
         val item = MediaItem.Builder()
@@ -164,6 +173,13 @@ class PlayerActivity : AppCompatActivity() {
 
     /** Shows what the selected video and audio tracks contain. */
     private fun showFormat(tracks: Tracks) {
+        val atmos = tracks.groups.any { group ->
+            (0 until group.length).any {
+                group.isTrackSelected(it) &&
+                    group.getTrackFormat(it).sampleMimeType == MimeTypes.AUDIO_E_AC3_JOC
+            }
+        }
+        if (atmos && !atmosShown) showAtmosBadge()
         val found = mutableListOf<String>()
         for (group in tracks.groups) {
             for (i in 0 until group.length) {
@@ -177,6 +193,24 @@ class PlayerActivity : AppCompatActivity() {
             shownFormat = text
             Toast.makeText(this, "Stream: $text", Toast.LENGTH_LONG).show()
         }
+    }
+
+    /** Plain text label, shown for 20 seconds when the audio track is Dolby Atmos. */
+    private fun showAtmosBadge() {
+        atmosShown = true
+        val density = resources.displayMetrics.density
+        val badge = TextView(this)
+        badge.text = "Dolby Atmos"
+        badge.textSize = 20f
+        badge.setTextColor(Color.WHITE)
+        badge.setBackgroundColor(0xB0000000.toInt())
+        val pad = (12 * density).toInt()
+        badge.setPadding(pad, pad / 2, pad, pad / 2)
+        val params = FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START)
+        val margin = (48 * density).toInt()
+        params.setMargins(margin, margin, margin, margin)
+        addContentView(badge, params)
+        badge.postDelayed({ (badge.parent as? ViewGroup)?.removeView(badge) }, 20_000L)
     }
 
     private fun describe(format: Format): String? {
