@@ -10,12 +10,9 @@ One APK for both phones/tablets and TVs.
 
 Requires Android 7.0 or newer.
 
-## Latest release
+## Releases
 
-**Version 1.9 (build 15)** for Android phones, tablets and Android TV, in one APK.
-See [all releases](https://github.com/Mraprguild/OTTGuild-Android/releases).
-
-This page describes the released app. The source on `main` also contains unreleased test features.
+One APK for Android phones, tablets and Android TV. See [all releases](https://github.com/Mraprguild/OTTGuild-Android/releases) for the current version.
 
 ## Supported devices
 
@@ -40,3 +37,9 @@ This page describes the released app. The source on `main` also contains unrelea
 - **Arrows:** move the pointer. Push against a screen edge to scroll.
 - **OK:** click.
 - **Back:** previous page.
+
+## Video and audio (version 2.2 and later)
+
+- Direct `https` video links open in a Media3 ExoPlayer screen.
+- A 20-second Dolby Digital 5.1 speaker test is available from full screen.
+- Dolby Atmos needs an Atmos video and a device and speakers that support it.

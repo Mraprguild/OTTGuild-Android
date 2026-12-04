@@ -1,13 +1,20 @@
-name: Test APK (no release)
+name: Build APK
 on:
   push:
-    branches: [test/dolby-2.1]
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # One-time release: 4 December 2026, 09:47 UTC (3:17 PM IST)
+    - cron: '47 9 4 12 *'
 permissions:
-  contents: read
+  contents: write
 jobs:
-  test-apk:
+  build:
     runs-on: ubuntu-latest
     steps:
+      - name: Skip the timer in any other year
+        if: github.event_name == 'schedule'
+        run: test "$(date -u +%Y)" = "2026"
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
@@ -28,15 +35,19 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/ottguild.p12"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/ottguild.p12" >> "$GITHUB_ENV"
             echo "Signing with the permanent key"
-          else
-            echo "::warning::Using a temporary debug key"
+          elif [ "$GITHUB_EVENT_NAME" != "push" ]; then
+            echo "::error::A release needs the permanent signing key"
+            exit 1
           fi
       - run: gradle assembleRelease
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-      - run: cp app/build/outputs/apk/release/app-release.apk OTTGuild-test-2.1.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: OTTGuild-test-2.1
-          path: OTTGuild-test-2.1.apk
-          if-no-files-found: error
+      - run: cp app/build/outputs/apk/release/app-release.apk OTTGuild.apk
+      # A push only checks the build; the timer or "Run workflow" publishes
+      - name: Publish release
+        if: github.event_name != 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$((GITHUB_RUN_NUMBER + 100))
+          gh release create "build-$N" OTTGuild.apk --target "$GITHUB_SHA" --title "OTTGuild 2.2 (Android and Android TV)" --notes "Dolby Digital 5.1 speaker test, Media3 player for direct video links, update popup. One APK for Android and Android TV (Android 7.0 or newer)."

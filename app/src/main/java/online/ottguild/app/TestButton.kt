@@ -6,9 +6,9 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
 
-private const val VISIBLE_MS = 15_000L
+private const val VISIBLE_MS = 20_000L
 
-/** "Dolby Digital test" button for full screen. It removes itself after 15 seconds. */
+/** "Dolby Digital test" button for full screen. It removes itself after 20 seconds. */
 fun dolbyTestButton(context: Context, onClick: () -> Unit): Button {
     val button = Button(context)
     button.text = "Dolby Digital test"
