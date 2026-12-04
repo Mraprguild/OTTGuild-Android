@@ -41,6 +41,8 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Block screenshots and screen recording
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         val root = FrameLayout(this)
         web = WebView(this)

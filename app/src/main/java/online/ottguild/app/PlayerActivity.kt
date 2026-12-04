@@ -49,6 +49,8 @@ class PlayerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Block screenshots and screen recording
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         position = savedInstanceState?.getLong("position") ?: 0L
 
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
