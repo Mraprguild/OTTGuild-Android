@@ -1,10 +1,12 @@
 package online.ottguild.app
 
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -35,7 +37,6 @@ class MainActivity : AppCompatActivity() {
     private var pageLoaded = false
     private var minTimePassed = false
     private var cursor: TvCursor? = null
-    private val updater = Updater(this)
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,12 +83,35 @@ class MainActivity : AppCompatActivity() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url
                 val host = url.host ?: ""
+                // "Play in app" button: ottguild://play?url=...&title=...&type=hls
+                if (url.scheme == "ottguild") {
+                    val video = if (url.host == "play" && url.isHierarchical)
+                        url.getQueryParameter("url") else null
+                    if (request.hasGesture() && isOurPage(view.url) && video != null) {
+                        PlayerActivity.open(this@MainActivity, video,
+                            url.getQueryParameter("title"), url.getQueryParameter("type"))
+                    }
+                    return true
+                }
+                // Direct video links open in the native player
+                if (request.hasGesture() && PlayerActivity.isVideoLink(url)) {
+                    PlayerActivity.open(this@MainActivity, url.toString())
+                    return true
+                }
                 if (host == "ottguild.online" || host.endsWith(".ottguild.online")) return false
                 if (request.hasGesture() && url.scheme in listOf("http", "https", "mailto", "tel")) {
                     try { startActivity(Intent(Intent.ACTION_VIEW, url)) }
                     catch (_: ActivityNotFoundException) {}
                 }
                 return true
+            }
+        }
+
+        // Links that the server sends as a video file download
+        web.setDownloadListener { url, _, _, mimeType, _ ->
+            if (mimeType?.startsWith("video/") == true ||
+                PlayerActivity.isVideoLink(Uri.parse(url))) {
+                PlayerActivity.open(this, url)
             }
         }
 
@@ -100,6 +124,10 @@ class MainActivity : AppCompatActivity() {
                 val player = PlayerGestureLayout(this@MainActivity)
                 player.addView(view, FrameLayout.LayoutParams(-1, -1))
                 fullView = player
+                val test = dolbyTestButton(this@MainActivity) {
+                    PlayerActivity.openSpeakerTest(this@MainActivity)
+                }
+                player.addView(test, dolbyTestButtonPosition(this@MainActivity))
                 fullCallback = callback
                 (window.decorView as ViewGroup).addView(player, ViewGroup.LayoutParams(-1, -1))
                 hideSystemBars()
@@ -127,7 +155,6 @@ class MainActivity : AppCompatActivity() {
 
         if (savedInstanceState == null) {
             showSplash(root)
-            updater.check()
         }
 
         if (savedInstanceState == null) web.loadUrl(siteLink(intent) ?: "https://ottguild.online/")
@@ -155,9 +182,34 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    private fun isOurPage(address: String?): Boolean {
+        val host = address?.let { Uri.parse(it).host } ?: return false
+        return host == "ottguild.online" || host.endsWith(".ottguild.online")
+    }
+
+    /** Asks once, on the first launch, whether to play the speaker test. */
+    private fun offerSpeakerTest() {
+        val prefs = getPreferences(MODE_PRIVATE)
+        if (prefs.getBoolean("speaker_test_offered", false) || isFinishing || isDestroyed) return
+        AlertDialog.Builder(this)
+            .setTitle("5.1 speaker test")
+            .setMessage("Play a Dolby Digital 5.1 test sound? Connect your speakers first.")
+            .setPositiveButton("Play test") { _, _ -> PlayerActivity.openSpeakerTest(this) }
+            .setNegativeButton("Skip", null)
+            .setOnDismissListener {
+                prefs.edit().putBoolean("speaker_test_offered", true).apply()
+            }
+            .show()
+    }
+
+    override fun onPause() {
+        web.onPause()
+        super.onPause()
+    }
+
     override fun onResume() {
         super.onResume()
-        updater.resume()
+        web.onResume()
     }
 
     private fun hideSystemBars() {
@@ -221,6 +273,7 @@ class MainActivity : AppCompatActivity() {
     private fun hideSplash() {
         val screen = splash ?: return
         splash = null
+        offerSpeakerTest()
         screen.animate().alpha(0f).setDuration(400)
             .withEndAction { (screen.parent as? ViewGroup)?.removeView(screen) }
             .start()
