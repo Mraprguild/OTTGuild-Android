@@ -15,7 +15,7 @@ android {
         targetSdk = 36
         // Offset keeps release numbers above the earlier test builds
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt()?.plus(100) ?: 22
-        versionName = "2.5"
+        versionName = "2.6"
     }
     // Optional permanent key from environment variables; without it the debug key is used
     val keystorePath = System.getenv("KEYSTORE_FILE")
@@ -39,12 +39,6 @@ android {
     defaultConfig {
         manifestPlaceholders["selfUpdate"] = (System.getenv("KEYSTORE_FILE") != null).toString()
     }
-    // Real ads only in published releases; every other build shows Google's test banner
-    defaultConfig {
-        resValue("string", "banner_ad_unit",
-            if (System.getenv("ADMOB_LIVE") == "true") "ca-app-pub-2342667287995482/9518783745"
-            else "ca-app-pub-3940256099942544/9214589741")
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -52,8 +46,6 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
-    implementation("com.google.android.gms:play-services-ads:24.5.0")
-    implementation("com.google.android.ump:user-messaging-platform:3.2.0")
     implementation("androidx.media3:media3-exoplayer:1.8.0")
     implementation("androidx.media3:media3-exoplayer-hls:1.8.0")
     implementation("androidx.media3:media3-exoplayer-dash:1.8.0")

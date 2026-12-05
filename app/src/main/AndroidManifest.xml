@@ -38,9 +38,6 @@
             android:exported="false"
             android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode" />
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-2342667287995482~8089492865" />
         <meta-data android:name="selfUpdate" android:value="${selfUpdate}" />
         <provider
             android:name="androidx.core.content.FileProvider"

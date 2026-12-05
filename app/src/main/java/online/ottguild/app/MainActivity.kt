@@ -22,7 +22,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.ProgressBar
 import androidx.activity.addCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -41,7 +40,6 @@ class MainActivity : AppCompatActivity() {
     private var minTimePassed = false
     private var cursor: TvCursor? = null
     private lateinit var offline: OfflineScreen
-    private lateinit var ads: BannerAds
     private var loadFailed = false
     private var failedUrl: String? = null
 
@@ -59,14 +57,7 @@ class MainActivity : AppCompatActivity() {
         // Sits above the website and below the loading screen
         offline = OfflineScreen(this) { web.loadUrl(failedUrl ?: "https://ottguild.online/") }
         root.addView(offline.view, FrameLayout.LayoutParams(-1, -1))
-        // Website on top, banner underneath so the ad never covers the page
-        ads = BannerAds(this)
-        val page = LinearLayout(this)
-        page.orientation = LinearLayout.VERTICAL
-        page.setBackgroundColor(Color.BLACK)
-        page.addView(root, LinearLayout.LayoutParams(-1, 0, 1f))
-        page.addView(ads.container, LinearLayout.LayoutParams(-1, -2))
-        setContentView(page)
+        setContentView(root)
         if (isTv()) cursor = TvCursor(this) { dx, dy ->
             if (fullView == null) web.scrollBy(
                 if (web.canScrollHorizontally(dx)) dx else 0,
@@ -83,7 +74,7 @@ class MainActivity : AppCompatActivity() {
         }
         hideSystemBars()
 
-        ViewCompat.setOnApplyWindowInsetsListener(page) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val s = insets.getInsets(
                 WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
             v.setPadding(s.left, s.top, s.right, s.bottom)
@@ -106,12 +97,10 @@ class MainActivity : AppCompatActivity() {
                 failedUrl = request.url.toString()
                 if (fullView != null) web.webChromeClient?.onHideCustomView()
                 offline.show()
-                updateAds()
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 if (!loadFailed) offline.hide()
-                updateAds()
                 pageLoaded = true
                 hideSplashWhenReady()
             }
@@ -160,7 +149,6 @@ class MainActivity : AppCompatActivity() {
                 val player = PlayerGestureLayout(this@MainActivity)
                 player.addView(view, FrameLayout.LayoutParams(-1, -1))
                 fullView = player
-                updateAds()
                 val test = dolbyTestButton(this@MainActivity) {
                     PlayerActivity.openSpeakerTest(this@MainActivity)
                 }
@@ -172,7 +160,6 @@ class MainActivity : AppCompatActivity() {
             override fun onHideCustomView() {
                 val shown = fullView ?: return
                 fullView = null
-                updateAds()
                 (window.decorView as ViewGroup).removeView(shown)
                 // Give brightness control back to the system
                 window.attributes = window.attributes.apply {
@@ -195,12 +182,6 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             showSplash(root)
             updater.check()
-        }
-
-        // A recreated screen has no loading screen, so start ads here
-        if (savedInstanceState != null) {
-            ads.start()
-            updateAds()
         }
 
         if (savedInstanceState == null) web.loadUrl(siteLink(intent) ?: "https://ottguild.online/")
@@ -236,11 +217,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         offline.release()
-        ads.release()
         super.onDestroy()
     }
-
-    private fun updateAds() = ads.update(splash == null && fullView == null && !offline.isShown)
 
     override fun onPause() {
         web.onPause()
@@ -314,9 +292,6 @@ class MainActivity : AppCompatActivity() {
     private fun hideSplash() {
         val screen = splash ?: return
         splash = null
-        updateAds()
-        // Ask for consent only after the loading screen is gone
-        ads.start()
         screen.animate().alpha(0f).setDuration(400)
             .withEndAction { (screen.parent as? ViewGroup)?.removeView(screen) }
             .start()
