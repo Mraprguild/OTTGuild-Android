@@ -41,7 +41,7 @@ jobs:
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
-          name: OTTGuild-test-2.3
+          name: OTTGuild-test-2.4
           path: OTTGuild.apk
           if-no-files-found: error
       # A push only builds a test APK; "Run workflow" publishes a release
@@ -51,4 +51,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           N=$((GITHUB_RUN_NUMBER + 100))
-          gh release create "build-$N" OTTGuild.apk --target "$GITHUB_SHA" --title "OTTGuild 2.3 (Android and Android TV)" --notes "Dolby Digital 5.1 speaker test, Media3 player for direct video links, update popup, screenshot and screen recording blocked. One APK for Android and Android TV (Android 7.0 or newer)."
+          gh release create "build-$N" OTTGuild.apk --target "$GITHUB_SHA" --title "OTTGuild 2.4 (Android and Android TV)" --notes "Dolby Digital 5.1 speaker test, Media3 player for direct video links, update popup, screenshot and screen recording blocked, Connection Lost screen. One APK for Android and Android TV (Android 7.0 or newer)."

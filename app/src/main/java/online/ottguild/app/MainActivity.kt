@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -15,6 +16,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -37,6 +39,9 @@ class MainActivity : AppCompatActivity() {
     private var pageLoaded = false
     private var minTimePassed = false
     private var cursor: TvCursor? = null
+    private lateinit var offline: OfflineScreen
+    private var loadFailed = false
+    private var failedUrl: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -49,6 +54,9 @@ class MainActivity : AppCompatActivity() {
         root.setBackgroundColor(Color.BLACK)
         web.setBackgroundColor(Color.BLACK)
         root.addView(web)
+        // Sits above the website and below the loading screen
+        offline = OfflineScreen(this) { web.loadUrl(failedUrl ?: "https://ottguild.online/") }
+        root.addView(offline.view, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         if (isTv()) cursor = TvCursor(this) { dx, dy ->
             if (fullView == null) web.scrollBy(
@@ -77,7 +85,22 @@ class MainActivity : AppCompatActivity() {
         web.settings.domStorageEnabled = true
 
         web.webViewClient = object : WebViewClient() {
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                loadFailed = false
+            }
+
+            // Only a failure of the page itself counts, not of an image or advert
+            override fun onReceivedError(
+                view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (!request.isForMainFrame) return
+                loadFailed = true
+                failedUrl = request.url.toString()
+                if (fullView != null) web.webChromeClient?.onHideCustomView()
+                offline.show()
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
+                if (!loadFailed) offline.hide()
                 pageLoaded = true
                 hideSplashWhenReady()
             }
@@ -150,6 +173,7 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this) {
             when {
                 fullView != null -> web.webChromeClient?.onHideCustomView()
+                offline.isShown -> finish()
                 web.canGoBack() -> web.goBack()
                 else -> finish()
             }
@@ -181,13 +205,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (splash == null && cursor?.handle(event) == true) return true
+        // On the offline screen the TV remote selects the buttons directly
+        if (splash == null && !offline.isShown && cursor?.handle(event) == true) return true
         return super.dispatchKeyEvent(event)
     }
 
     private fun isOurPage(address: String?): Boolean {
         val host = address?.let { Uri.parse(it).host } ?: return false
         return host == "ottguild.online" || host.endsWith(".ottguild.online")
+    }
+
+    override fun onDestroy() {
+        offline.release()
+        super.onDestroy()
     }
 
     override fun onPause() {
