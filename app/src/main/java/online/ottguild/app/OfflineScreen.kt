@@ -1,5 +1,9 @@
 package online.ottguild.app
 
+import android.animation.Animator
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
@@ -18,6 +22,9 @@ import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.DecelerateInterpolator
+import android.view.animation.LinearInterpolator
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -39,6 +46,10 @@ class OfflineScreen(private val activity: Activity, private val onRetry: () -> U
 
     private val internet = pill()
     private val server = pill()
+    private val animators = mutableListOf<Animator>()
+    private lateinit var column: LinearLayout
+    private lateinit var pulse: PulseView
+    private lateinit var footer: View
     private val retry = button("\u21BB  Retry Connection", Color.rgb(214, 16, 52), 18f)
     val view: View = build()
 
@@ -71,17 +82,59 @@ class OfflineScreen(private val activity: Activity, private val onRetry: () -> U
     }
 
     fun show() {
+        val appearing = !isShown
         view.visibility = View.VISIBLE
+        if (appearing) startAnimations()
         refreshStatus()
         retry.requestFocus()
     }
 
     fun hide() {
         view.visibility = View.GONE
+        stopAnimations()
     }
 
     fun release() {
+        stopAnimations()
         connectivity.unregisterNetworkCallback(networkCallback)
+    }
+
+    /** Parts slide in one by one, then the rings, button and artwork keep moving. */
+    private fun startAnimations() {
+        stopAnimations()
+        for (i in 0 until column.childCount) {
+            val child = column.getChildAt(i)
+            child.alpha = 0f
+            child.translationY = 40 * density
+            child.animate().alpha(1f).translationY(0f)
+                .setStartDelay(i * 90L).setDuration(450)
+                .setInterpolator(DecelerateInterpolator())
+                .start()
+        }
+        loop(ObjectAnimator.ofFloat(pulse, "phase", 0f, 1f), 2400, ValueAnimator.RESTART)
+        loop(ObjectAnimator.ofPropertyValuesHolder(retry,
+            PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.05f),
+            PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.05f)), 900, ValueAnimator.REVERSE)
+        // The footer image floats inside its holder, apart from the slide-in
+        val art = (footer as ViewGroup).getChildAt(0)
+        loop(ObjectAnimator.ofFloat(art, View.TRANSLATION_Y, 0f, -8 * density),
+            1800, ValueAnimator.REVERSE)
+    }
+
+    private fun loop(animator: ObjectAnimator, time: Long, mode: Int) {
+        animator.duration = time
+        animator.repeatCount = ValueAnimator.INFINITE
+        animator.repeatMode = mode
+        animator.interpolator =
+            if (mode == ValueAnimator.RESTART) LinearInterpolator()
+            else AccelerateDecelerateInterpolator()
+        animator.start()
+        animators.add(animator)
+    }
+
+    private fun stopAnimations() {
+        animators.forEach { it.cancel() }
+        animators.clear()
     }
 
     private fun isOnline(): Boolean {
@@ -184,7 +237,7 @@ class OfflineScreen(private val activity: Activity, private val onRetry: () -> U
         title.setSpan(ForegroundColorSpan(red), 11, title.length,
             Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
 
-        val column = LinearLayout(activity)
+        column = LinearLayout(activity)
         column.orientation = LinearLayout.VERTICAL
         column.gravity = Gravity.CENTER_HORIZONTAL
 
@@ -196,7 +249,11 @@ class OfflineScreen(private val activity: Activity, private val onRetry: () -> U
 
         val header = art(R.drawable.offline_header)
         header.contentDescription = "OTTGuild"
-        add(header, width, 0)
+        pulse = PulseView(activity)
+        val stage = FrameLayout(activity)
+        stage.addView(header, FrameLayout.LayoutParams(width, -2))
+        stage.addView(pulse, FrameLayout.LayoutParams(width, width * 568 / 1199))
+        add(stage, width, 0)
         add(text(title, 30f).apply { typeface = Typeface.DEFAULT_BOLD }, width, 4)
         add(text("Unable to connect to OTTGuild.\nPlease check your internet connection.", 15f),
             width, 6)
@@ -215,7 +272,10 @@ class OfflineScreen(private val activity: Activity, private val onRetry: () -> U
         row.addView(internet, LinearLayout.LayoutParams(0, -2, 1f))
         row.addView(server, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(10) })
         add(row, (width * 0.9f).toInt(), 14)
-        add(art(R.drawable.offline_footer), width, 8)
+        val holder = FrameLayout(activity)
+        holder.addView(art(R.drawable.offline_footer), FrameLayout.LayoutParams(width, -2))
+        footer = holder
+        add(holder, width, 8)
 
         val scroll = ScrollView(activity)
         scroll.setBackgroundColor(Color.rgb(18, 6, 18))
