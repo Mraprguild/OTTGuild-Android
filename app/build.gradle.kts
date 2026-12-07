@@ -15,7 +15,7 @@ android {
         targetSdk = 36
         // Offset keeps release numbers above the earlier test builds
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt()?.plus(100) ?: 22
-        versionName = "2.7"
+        versionName = "2.8"
     }
     // Optional permanent key from environment variables; without it the debug key is used
     val keystorePath = System.getenv("KEYSTORE_FILE")
@@ -34,6 +34,13 @@ android {
         release {
             signingConfig = signingConfigs.getByName(
                 if (keystorePath != null) "permanent" else "debug")
+            // Shrinks and obfuscates the app's own code; harder to reverse-engineer
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
     defaultConfig {
