@@ -29,9 +29,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 class MainActivity : AppCompatActivity() {
     private lateinit var web: WebView
+    private lateinit var swipe: SwipeRefreshLayout
     private var fullView: View? = null
     private val updater = Updater(this)
     private var fullCallback: WebChromeClient.CustomViewCallback? = null
@@ -53,9 +55,18 @@ class MainActivity : AppCompatActivity() {
         web = WebView(this)
         root.setBackgroundColor(Color.BLACK)
         web.setBackgroundColor(Color.BLACK)
-        root.addView(web)
+
+        // Pull down at the top of the page to reload it
+        swipe = SwipeRefreshLayout(this)
+        swipe.setColorSchemeColors(Color.rgb(229, 9, 20))
+        swipe.setProgressBackgroundColorSchemeColor(Color.rgb(30, 20, 36))
+        swipe.setOnChildScrollUpCallback { _, _ -> fullView != null || web.scrollY > 0 }
+        swipe.setOnRefreshListener { reloadSite() }
+        swipe.isEnabled = !isTv()
+        swipe.addView(web)
+        root.addView(swipe)
         // Sits above the website and below the loading screen
-        offline = OfflineScreen(this) { web.loadUrl(failedUrl ?: "https://ottguild.online/") }
+        offline = OfflineScreen(this) { reloadSite() }
         root.addView(offline.view, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         if (isTv()) cursor = TvCursor(this) { dx, dy ->
@@ -97,10 +108,12 @@ class MainActivity : AppCompatActivity() {
                 failedUrl = request.url.toString()
                 if (fullView != null) web.webChromeClient?.onHideCustomView()
                 offline.show()
+                swipe.isRefreshing = false
             }
 
             override fun onPageFinished(view: WebView, url: String) {
                 if (!loadFailed) offline.hide()
+                swipe.isRefreshing = false
                 pageLoaded = true
                 hideSplashWhenReady()
             }
@@ -208,6 +221,10 @@ class MainActivity : AppCompatActivity() {
         // On the offline screen the TV remote selects the buttons directly
         if (splash == null && !offline.isShown && cursor?.handle(event) == true) return true
         return super.dispatchKeyEvent(event)
+    }
+
+    private fun reloadSite() {
+        web.loadUrl(failedUrl ?: "https://ottguild.online/")
     }
 
     private fun isOurPage(address: String?): Boolean {
