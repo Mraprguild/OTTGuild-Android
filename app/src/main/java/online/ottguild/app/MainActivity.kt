@@ -165,7 +165,7 @@ class MainActivity : AppCompatActivity() {
                 val test = dolbyTestButton(this@MainActivity) {
                     PlayerActivity.openSpeakerTest(this@MainActivity)
                 }
-                player.addView(test, dolbyTestButtonPosition(this@MainActivity))
+                if (test != null) player.addView(test, dolbyTestButtonPosition(this@MainActivity))
                 fullCallback = callback
                 (window.decorView as ViewGroup).addView(player, ViewGroup.LayoutParams(-1, -1))
                 hideSystemBars()

@@ -7,9 +7,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.widget.Button
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.widget.FrameLayout
@@ -42,7 +42,7 @@ import androidx.media3.ui.PlayerView
 class PlayerActivity : AppCompatActivity() {
     private lateinit var view: PlayerView
     private var player: ExoPlayer? = null
-    private var testButton: Button? = null
+    private var testButton: View? = null
     private var atmosShown = false
     private var position = 0L
     private var shownFormat = ""
@@ -74,8 +74,12 @@ class PlayerActivity : AppCompatActivity() {
                 finish()
                 openSpeakerTest(this)
             }
-            addContentView(button, dolbyTestButtonPosition(this))
-            testButton = button
+            if (button != null) {
+                addContentView(button, dolbyTestButtonPosition(this))
+                testButton = button
+            }
+        } else {
+            showDolbyDigitalBadge()
         }
     }
 
@@ -213,6 +217,22 @@ class PlayerActivity : AppCompatActivity() {
         params.setMargins(margin, margin, margin, margin)
         addContentView(badge, params)
         badge.postDelayed({ (badge.parent as? ViewGroup)?.removeView(badge) }, 20_000L)
+    }
+
+    /** Plain text label shown while the bundled 5.1 test plays; gone when it ends. */
+    private fun showDolbyDigitalBadge() {
+        val density = resources.displayMetrics.density
+        val badge = TextView(this)
+        badge.text = "Dolby Digital"
+        badge.textSize = 20f
+        badge.setTextColor(Color.WHITE)
+        badge.setBackgroundColor(0xB0000000.toInt())
+        val pad = (12 * density).toInt()
+        badge.setPadding(pad, pad / 2, pad, pad / 2)
+        val params = FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END)
+        val margin = (48 * density).toInt()
+        params.setMargins(margin, margin, margin, margin)
+        addContentView(badge, params)
     }
 
     private fun describe(format: Format): String? {
