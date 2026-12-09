@@ -15,8 +15,8 @@ private const val PREFS = "ottguild_prefs"
 private const val KEY_DOLBY_TEST_USED = "dolby_test_used"
 
 /**
- * "DIGITAL SURROUND" wordmark badge shown once in full screen. It removes itself
- * after 20 seconds, and once tapped it never appears again on this device.
+ * Round "DD" symbol shown once in full screen. It removes itself after 20 seconds,
+ * and once tapped it never appears again on this device.
  */
 fun dolbyTestButton(context: Context, onClick: () -> Unit): View? {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -24,22 +24,18 @@ fun dolbyTestButton(context: Context, onClick: () -> Unit): View? {
 
     val density = context.resources.displayMetrics.density
     val badge = TextView(context)
-    badge.text = "DIGITAL\nSURROUND"
-    badge.textSize = 10f
-    badge.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-    badge.letterSpacing = 0.15f
+    badge.text = "DD"
+    badge.textSize = 15f
+    badge.typeface = Typeface.DEFAULT_BOLD
     badge.setTextColor(Color.WHITE)
     badge.gravity = Gravity.CENTER
     badge.isFocusable = true
     badge.isClickable = true
-    badge.contentDescription = "Surround sound test"
-    val pad = (14 * density).toInt()
-    badge.setPadding(pad, (pad * 0.7f).toInt(), pad, (pad * 0.7f).toInt())
+    badge.contentDescription = "Dolby Digital test"
     badge.background = GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = 10 * density
-        setColor(0x99000000.toInt())
-        setStroke((1 * density).toInt(), 0x80FFFFFF.toInt())
+        shape = GradientDrawable.OVAL
+        setColor(Color.rgb(229, 9, 20))
+        setStroke((2 * density).toInt(), Color.WHITE)
     }
 
     val remove = Runnable { (badge.parent as? ViewGroup)?.removeView(badge) }
@@ -53,8 +49,10 @@ fun dolbyTestButton(context: Context, onClick: () -> Unit): View? {
 }
 
 fun dolbyTestButtonPosition(context: Context): FrameLayout.LayoutParams {
-    val margin = (48 * context.resources.displayMetrics.density).toInt()
-    return FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply {
+    val density = context.resources.displayMetrics.density
+    val size = (52 * density).toInt()
+    val margin = (48 * density).toInt()
+    return FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.END).apply {
         setMargins(margin, margin, margin, margin)
     }
 }

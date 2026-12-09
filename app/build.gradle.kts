@@ -15,7 +15,7 @@ android {
         targetSdk = 36
         // Offset keeps release numbers above the earlier test builds
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt()?.plus(100) ?: 22
-        versionName = "2.11"
+        versionName = "2.10"
     }
     // Optional permanent key from environment variables; without it the debug key is used
     val keystorePath = System.getenv("KEYSTORE_FILE")
