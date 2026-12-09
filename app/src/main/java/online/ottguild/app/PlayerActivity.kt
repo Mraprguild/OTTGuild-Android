@@ -3,6 +3,7 @@ package online.ottguild.app
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
@@ -219,16 +220,23 @@ class PlayerActivity : AppCompatActivity() {
         badge.postDelayed({ (badge.parent as? ViewGroup)?.removeView(badge) }, 20_000L)
     }
 
-    /** Plain text label shown while the bundled 5.1 test plays; gone when it ends. */
+    /** Wordmark label shown while the bundled 5.1 test plays; gone when it ends. */
     private fun showDolbyDigitalBadge() {
         val density = resources.displayMetrics.density
         val badge = TextView(this)
-        badge.text = "Dolby Digital"
-        badge.textSize = 20f
+        badge.text = "DIGITAL\nSURROUND"
+        badge.textSize = 14f
+        badge.letterSpacing = 0.15f
+        badge.gravity = Gravity.CENTER
         badge.setTextColor(Color.WHITE)
-        badge.setBackgroundColor(0xB0000000.toInt())
-        val pad = (12 * density).toInt()
-        badge.setPadding(pad, pad / 2, pad, pad / 2)
+        val pad = (14 * density).toInt()
+        badge.setPadding(pad, (pad * 0.7f).toInt(), pad, (pad * 0.7f).toInt())
+        badge.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 10 * density
+            setColor(0x99000000.toInt())
+            setStroke((1 * density).toInt(), 0x80FFFFFF.toInt())
+        }
         val params = FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END)
         val margin = (48 * density).toInt()
         params.setMargins(margin, margin, margin, margin)
