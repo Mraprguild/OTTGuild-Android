@@ -46,11 +46,6 @@ One APK for Android phones, tablets and Android TV. See [all releases](https://g
 
 ## Copyright and license
 
-Copyright © 2026 **MRAPRGUILD**. Original MRAPRGUILD-owned OTTGuild Android
-material is made available under the [MRAPRGUILD Restricted Copyright License](LICENSE).
-Personal, non-commercial use of compiled releases is permitted subject to its terms;
-unauthorized redistribution, modification, commercial use and rebranding of covered
-material are restricted. This is **not an open-source license**.
+Copyright © 2026 **MRAPRGUILD**.
 
-Third-party libraries retain their own licenses. See [Third-party notices](THIRD_PARTY_NOTICES.md).
-Existing third-party and previously granted rights are not revoked.
+Original MRAPRGUILD-owned software is licensed under the [MIT License](LICENSE). Third-party components and assets retain their respective rights and licenses; see [Third-party notices](THIRD_PARTY_NOTICES.md).
