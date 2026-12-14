@@ -1,7 +1,7 @@
 # Third-party software and license notices
 
 OTTGuild Android includes or depends on third-party software which is **not**
-relicensed under the MRAPRGUILD Restricted Copyright License.
+relicensed under the MIT License of this repository.
 
 The project Gradle configuration currently declares the following dependencies:
 
@@ -35,4 +35,4 @@ dependency notices and any upstream licensing materials where required.
 
 OTTGuild Android's website content, streaming content, artwork, media,
 brand names and logos may be subject to additional rights held by their
-respective owners. The MRAPRGUILD license does not claim those rights.
+respective owners. The repository's MIT License does not claim those rights.
