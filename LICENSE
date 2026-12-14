@@ -1,47 +1,21 @@
 MIT License
 
-MRAPRGUILD RESTRICTED COPYRIGHT LICENSE
-OTTGuild Android
-Copyright (c) 2026 MRAPRGUILD. All rights reserved.
+Copyright (c) 2026 MRAPRGUILD
 
-1. COVERED MATERIAL
-This license applies to original OTTGuild Android code, visual assets, project
-documentation and other material owned by MRAPRGUILD and distributed with this
-repository, except material governed by another applicable license.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-2. PERSONAL USE
-MRAPRGUILD grants individuals permission to download, install and use compiled
-OTTGuild Android releases for personal, non-commercial purposes. Reading the
-public source code is permitted. Reasonable backup copies of the compiled
-application for personal use are permitted.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-3. RESTRICTIONS
-Except with prior written permission from MRAPRGUILD or to the extent permitted
-by applicable law, no permission is granted to redistribute, publish, sell,
-commercially exploit, modify, sublicense or rebrand covered proprietary
-material, or to distribute modified versions. Do not remove copyright,
-attribution or legal notices. This license grants no trademark rights.
-
-4. EXISTING AND THIRD-PARTY RIGHTS
-This license does not replace, override or restrict licenses of Android,
-AndroidX, Jetpack Media3, Kotlin, OneSignal or other third-party components.
-Each third-party component remains governed by its own terms, including any
-required attribution, copyright notices, source access or redistribution
-rights. See THIRD_PARTY_NOTICES.md. Existing permissions previously granted
-under another license, if any, are not revoked. GitHub's applicable platform
-terms, including permissions to view and fork public repositories, remain
-unaffected. No restrictions in this document apply where an overriding
-open-source license or applicable law grants the relevant rights.
-
-5. NO WARRANTY
-TO THE EXTENT PERMITTED BY APPLICABLE LAW, MRAPRGUILD PROVIDES THE COVERED
-MATERIAL "AS IS", WITHOUT WARRANTIES OF ANY KIND, EXPRESS OR IMPLIED, AND
-DISCLAIMS LIABILITY FOR DAMAGES ARISING FROM ITS USE.
-
-6. PERMISSION REQUESTS
-Contact the copyright holder via https://github.com/Mraprguild.
-
-This is a custom source-available, non-open-source license for covered
-MRAPRGUILD-owned material. Publication of this notice does not establish
-ownership of third-party code, media, logos or other assets.
-
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
