@@ -33,6 +33,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
@@ -87,18 +88,37 @@ class PlayerActivity : AppCompatActivity() {
         super.onStart()
         val address = intent.getStringExtra(URL) ?: return finish()
 
+        // Lightweight network engine: short, explicit timeouts so a dead or slow
+        // server is detected quickly instead of hanging, and redirects across
+        // http/https (common on CDNs) are followed automatically.
         val web = DefaultHttpDataSource.Factory()
             .setUserAgent(WebSettings.getDefaultUserAgent(this))
             .setDefaultRequestProperties(mapOf("Referer" to "https://ottguild.online/"))
+            .setConnectTimeoutMs(12_000)
+            .setReadTimeoutMs(12_000)
+            .setAllowCrossProtocolRedirects(true)
         // Send each server only its own cookies, so signed-in links keep working
         val withCookies = ResolvingDataSource.Factory(web) { spec ->
             val cookie = CookieManager.getInstance().getCookie(spec.uri.toString())
             if (cookie == null) spec else spec.withAdditionalHeaders(mapOf("Cookie" to cookie))
         }
 
+        // Buffering tuned for mobile networks: starts playback quickly (2.5s buffered)
+        // and resumes quickly after a stall (5s), while still allowing up to 50s to be
+        // buffered ahead so playback stays smooth once the network is good again.
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                /* minBufferMs = */ 15_000,
+                /* maxBufferMs = */ 50_000,
+                /* bufferForPlaybackMs = */ 2_500,
+                /* bufferForPlaybackAfterRebufferMs = */ 5_000)
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+
         val exo = ExoPlayer.Builder(this)
             .setMediaSourceFactory(
                 DefaultMediaSourceFactory(DefaultDataSource.Factory(this, withCookies)))
+            .setLoadControl(loadControl)
             .setSeekBackIncrementMs(10000)
             .setSeekForwardIncrementMs(10000)
             .build()

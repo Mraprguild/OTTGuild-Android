@@ -94,6 +94,9 @@ class MainActivity : AppCompatActivity() {
 
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        // Lightweight network engine: reuse cached responses per normal HTTP cache
+        // rules instead of re-fetching everything on every navigation or refresh.
+        web.settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
 
         web.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
